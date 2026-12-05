@@ -1,0 +1,15 @@
+.event-img {
+    min-height: 200px;
+    object-fit: cover;
+}
+
+body, .card, .navbar, .form-control, .form-select, .btn {
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.hero {
+    background: linear-gradient(135deg, #0d1b3e 0%, #024ddf 100%);
+}
+[data-bs-theme="dark"] .hero {
+    background: linear-gradient(135deg, #05070d 0%, #10224a 100%);
+}

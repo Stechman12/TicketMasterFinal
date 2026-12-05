@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Ticketmaster | Search{% endblock %}
+
+{% block header %}
+    <header class="container-fluid hero bg-dark text-white py-5">
+        <div class="row justify-content-center">
+            <div class="col-11 col-md-9 col-lg-7 text-center">
+                <h1 class="display-4">Ticketmaster</h1>
+                <p class="h2 fw-bold mb-4">Quickly find tickets around you</p>
+
+                <form method="get" action="{% url 'events:search' %}">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="classification" id="classification-input" list="classification-options" placeholder="Type to search by genre" aria-label="Classification" value="{{ classification }}">
+                        <datalist id="classification-options">
+                            <option value="Music"></option>
+                            <option value="Sports"></option>
+                            <option value="Theater"></option>
+                            <option value="Family"></option>
+                            <option value="Arts &amp; Theater"></option>
+                            <option value="Concerts"></option>
+                            <option value="Comedy"></option>
+                            <option value="Dance"></option>
+                        </datalist>
+                        <input type="text" class="form-control" name="city" id="city-input" placeholder="Enter a city e.g., Hartford" aria-label="City" value="{{ city }}">
+                        <button class="btn btn-primary text-uppercase" type="submit">Search</button>
+                    </div>
+                </form>
+
+                {% if error %}
+                    <div class="alert alert-danger text-start mt-2 mb-0" role="alert">{{ error }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+{% endblock %}
+
+{% block content %}
+    {% if events is not None %}
+        <div class="bg-body shadow rounded p-3 d-flex flex-column gap-3">
+            <p class="text-body-secondary small mb-0">{{ events|length }} event{{ events|length|pluralize }} for “{{ classification }}” in {{ city }}</p>
+
+            {% for event in events %}
+                <div class="card shadow-sm overflow-hidden">
+                    <div class="row g-0">
+                        <div class="col-md-4">
+                            {% if event.image %}
+                                <img src="{{ event.image }}" class="img-fluid w-100 h-100 event-img" alt="{{ event.name }}">
+                            {% else %}
+                                <div class="w-100 h-100 event-img bg-secondary-subtle d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-image fs-1 text-body-secondary"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-8">
+                            <div class="card-body d-flex flex-column flex-sm-row justify-content-between gap-3 h-100">
+                                <div class="d-flex flex-column justify-content-center">
+                                    <h2 class="card-title h4 mb-3">{{ event.name }}</h2>
+                                    <p class="fs-5 mb-1">
+                                        <i class="bi bi-geo-alt-fill text-secondary"></i>
+                                        {% if event.venue_id %}
+                                            <a href="#" class="venue-details-link link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover"
+                                               data-venue-url="{% url 'events:venue_details' event.venue_id %}">{{ event.venue }}</a>
+                                        {% else %}
+                                            {{ event.venue }}
+                                        {% endif %}
+                                    </p>
+                                    <p class="card-text small mb-0">{{ event.address }}</p>
+                                    <p class="card-text small">{{ event.city_state }}</p>
+                                </div>
+                                <div class="text-sm-end text-nowrap d-flex flex-column align-items-sm-end justify-content-center">
+                                    <p class="text-primary-emphasis fw-bold fs-5 mb-1">{{ event.date|date:"D M d Y"|default:"Date TBA" }}</p>
+                                    <p class="text-primary-emphasis fw-bold mb-2">{{ event.time|time:"g:i A"|default:"Time TBA" }}</p>
+                                    <div class="d-flex flex-wrap gap-2 justify-content-sm-end">
+                                        <a href="{{ event.url }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">
+                                            <i class="bi bi-ticket-perforated"></i> Find tickets
+                                        </a>
+
+                                        {% if event.id in saved_ids %}
+                                            <a href="{% url 'events:saved_list' %}" class="btn btn-success btn-sm"><i class="bi bi-bookmark-check-fill"></i> Saved</a>
+                                        {% else %}
+                                            <form method="post" action="{% url 'events:saved_create' %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="event_id" value="{{ event.id }}">
+                                                <input type="hidden" name="name" value="{{ event.name }}">
+                                                <input type="hidden" name="date" value="{{ event.date|date:'Y-m-d' }}">
+                                                <input type="hidden" name="time" value="{{ event.time|time:'H:i:s' }}">
+                                                <input type="hidden" name="venue" value="{{ event.venue }}">
+                                                <input type="hidden" name="city_state" value="{{ event.city_state }}">
+                                                <input type="hidden" name="image_url" value="{{ event.image }}">
+                                                <input type="hidden" name="ticket_url" value="{{ event.url }}">
+                                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                <button type="submit" class="btn btn-outline-success btn-sm"><i class="bi bi-bookmark-plus"></i> Save</button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="mb-0">Sorry... No results were found for the entered search term and city.</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="modal fade" id="venue-modal" tabindex="-1" aria-labelledby="venue-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="venue-modal-title">Venue details</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="venue-modal-body"></div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/venue.js' %}"></script>
+{% endblock %}
